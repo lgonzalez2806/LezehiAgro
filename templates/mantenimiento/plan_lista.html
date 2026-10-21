@@ -1,0 +1,22 @@
+{% extends 'comun/lista.html' %}
+{% load ui %}
+
+{# Igual que el listado genérico pero con el botón de edición de cada plan. #}
+{% block content %}
+{{ block.super }}
+{% if puede_gestionar and filas %}
+<section class="tarjeta mt-4">
+  <h2 class="tarjeta-titulo">Acciones por plan</h2>
+  <ul class="divide-y divide-slate-100">
+    {% for fila in filas %}
+    <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+      <span>{{ fila.plan }} <span class="badge ml-1 {{ fila.plan.estado_clase|badge }}">{{ fila.plan.estado_texto }}</span></span>
+      <span class="flex gap-2">
+        <a class="btn btn-gris !py-1" href="{% url 'mantenimiento:plan_editar' fila.plan.pk %}">✏️ Editar</a>
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

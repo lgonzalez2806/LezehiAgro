@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% load ui %}
+{% block title %}{{ titulo }}{% endblock %}
+
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+  <h1 class="text-2xl font-bold">{{ titulo }}</h1>
+  {% if url_nuevo and puede_gestionar %}
+    <a class="btn btn-primario" href="{{ url_nuevo }}">➕ {{ texto_nuevo }}</a>
+  {% endif %}
+</div>
+
+{# Búsqueda y filtro opcional #}
+<form class="mb-4 flex flex-col gap-2 sm:flex-row" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Buscar..."
+         class="block w-full flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-green-600 focus:outline-none focus:ring-2 focus:ring-green-200">
+  {% if opciones_filtro %}
+  <select name="f" class="block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-green-600 focus:outline-none focus:ring-2 focus:ring-green-200 sm:w-56">
+    <option value="">{{ etiqueta_filtro }}: todos</option>
+    {% for valor, texto in opciones_filtro %}
+      <option value="{{ valor }}" {% if valor == f %}selected{% endif %}>{{ texto }}</option>
+    {% endfor %}
+  </select>
+  {% endif %}
+  <button class="btn btn-contorno">🔍 Buscar</button>
+</form>
+
+<div class="tarjeta overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="tabla">
+      <thead>
+        <tr>{% for columna in columnas %}<th>{{ columna.0 }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for fila in filas %}
+        <tr>
+          {% for celda in fila.celdas %}
+          <td>
+            {% if forloop.first and fila.url %}
+              <a href="{{ fila.url }}" class="enlace">{{ celda.texto }}</a>
+            {% elif celda.clase %}
+              <span class="badge {{ celda.clase|badge }}">{{ celda.texto }}</span>
+            {% else %}{{ celda.texto }}{% endif %}
+          </td>
+          {% endfor %}
+        </tr>
+        {% empty %}
+        <tr><td colspan="{{ columnas|length }}" class="py-8 text-center text-slate-500">No hay registros.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include 'includes/paginacion.html' %}
+{% endblock %}

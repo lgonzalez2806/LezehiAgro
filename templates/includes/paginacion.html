@@ -1,0 +1,12 @@
+{# Paginación que conserva la búsqueda y el filtro (variable `parametros`). #}
+{% if page_obj.has_other_pages %}
+<nav class="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm" aria-label="Paginación">
+  {% if page_obj.has_previous %}
+    <a class="btn btn-gris" href="?{% if parametros %}{{ parametros }}&{% endif %}page={{ page_obj.previous_page_number }}">← Anterior</a>
+  {% endif %}
+  <span class="px-2 text-slate-600">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}
+    <a class="btn btn-gris" href="?{% if parametros %}{{ parametros }}&{% endif %}page={{ page_obj.next_page_number }}">Siguiente →</a>
+  {% endif %}
+</nav>
+{% endif %}

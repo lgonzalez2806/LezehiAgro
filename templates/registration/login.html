@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Iniciar sesión{% endblock %}
+
+{% block content %}
+{# Imagen a la izquierda (arriba en móvil) y formulario a la derecha. La imagen ya incluye el lema. #}
+<div class="mx-auto mt-4 grid max-w-5xl overflow-hidden rounded-2xl bg-white shadow-lg ring-1 ring-slate-200 md:grid-cols-5">
+  <section class="md:col-span-3">
+    <img src="{% static 'img/login-mantenimiento.webp' %}"
+         alt="Cuida tus equipos. Planifica. Produce. Mantenimiento de equipos agrícolas."
+         width="1400" height="847"
+         class="h-full w-full object-cover object-left">
+  </section>
+  <section class="flex flex-col justify-center p-8 md:col-span-2">
+    <h1 class="text-2xl font-black">🌱 LeZehiAgro</h1>
+    <p class="mt-1 text-sm text-slate-500">Inicia sesión para continuar.</p>
+    <form method="post" class="mt-6 space-y-4" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{{ form.non_field_errors|join:" " }}</div>
+      {% endif %}
+      <div>
+        <label for="{{ form.username.id_for_label }}" class="etiqueta">{{ form.username.label }}</label>
+        {{ form.username }}
+      </div>
+      <div>
+        <label for="{{ form.password.id_for_label }}" class="etiqueta">{{ form.password.label }}</label>
+        {{ form.password }}
+      </div>
+      {# "next" permite volver a la página que se intentó abrir antes del login #}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      <button type="submit" class="btn btn-primario w-full py-2.5">Ingresar</button>
+    </form>
+    <p class="mt-4 text-center text-xs text-slate-500">¿No tienes acceso? Solicítalo al administrador.</p>
+  </section>
+</div>
+{% endblock %}

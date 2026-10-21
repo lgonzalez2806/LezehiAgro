@@ -1,0 +1,9 @@
+{% extends 'comun/formulario.html' %}
+
+{# Igual que el formulario genérico, con acceso a restablecer la contraseña del usuario. #}
+{% block content %}
+{{ block.super }}
+<div class="mt-4">
+  <a href="{% url 'cuentas:usuario_clave' object.pk %}" class="btn btn-gris">🔑 Asignar nueva contraseña a {{ object.username }}</a>
+</div>
+{% endblock %}

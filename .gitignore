@@ -1,0 +1,25 @@
+# Entorno virtual
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.pyc
+
+# Base de datos local (contiene usuarios y contraseñas hasheadas)
+db.sqlite3
+
+# Archivos generados / secretos
+staticfiles/
+.env
+
+# Editores y sistema
+.idea/
+.DS_Store
+Thumbs.db
+
+# Archivos temporales de Office
+~$*
+
+# Respaldos de base de datos
+*.sqlite3.respaldo

@@ -1,0 +1,3 @@
+/* Estilos propios mínimos. El diseño se hace con Tailwind CSS (ver templates/base.html).
+   Los componentes reutilizables (.btn, .card, .tabla, .badge...) están definidos en base.html. */
+body { background-color: #f4f7f4; }

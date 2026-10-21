@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% load ui %}
+{% block title %}Servicio #{{ object.pk }}{% endblock %}
+
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+  <h1 class="text-2xl font-bold">Servicio #{{ object.pk }}
+    <span class="badge align-middle {{ object.estado_clase|badge }}">{{ object.get_estado_display }}</span></h1>
+  <div class="flex gap-2">
+    {% if perm.mantenimiento.gestionar %}<a class="btn btn-contorno" href="{% url 'mantenimiento:servicio_editar' object.pk %}">✏️ Editar / cambiar estado</a>{% endif %}
+    <a class="btn btn-gris" href="{% url 'mantenimiento:servicio_lista' %}">Volver</a>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-5">
+  <section class="tarjeta lg:col-span-2">
+    <h2 class="tarjeta-titulo">Datos del servicio</h2>
+    <dl class="datos tarjeta-cuerpo">
+      <dt>Equipo</dt><dd><a class="enlace" href="{{ object.equipo.get_absolute_url }}">{{ object.equipo }}</a></dd>
+      <dt>Propietario</dt><dd>{{ object.equipo.cliente }}</dd>
+      <dt>Tipo</dt><dd>{{ object.get_tipo_display }}{% if object.plan %} · plan «{{ object.plan.nombre }}»{% endif %}</dd>
+      <dt>Fecha de ingreso</dt><dd>{{ object.fecha_ingreso|date:"d/m/Y" }}</dd>
+      <dt>Técnico</dt><dd>{{ object.tecnico|default:"Sin asignar" }}</dd>
+      <dt>Trabajo / falla</dt><dd>{{ object.descripcion|linebreaksbr }}</dd>
+      {% if object.observaciones %}<dt>Observaciones</dt><dd>{{ object.observaciones|linebreaksbr }}</dd>{% endif %}
+    </dl>
+  </section>
+
+  <section class="tarjeta lg:col-span-3">
+    <h2 class="tarjeta-titulo">Repuestos utilizados</h2>
+    <div class="overflow-x-auto">
+      <table class="tabla">
+        <thead><tr><th>Repuesto</th><th class="text-right">Cant.</th><th class="text-right">Costo u.</th><th class="text-right">Subtotal</th><th></th></tr></thead>
+        <tbody>
+          {% for l in lineas %}
+          <tr>
+            <td>{{ l.repuesto }}</td><td class="text-right">{{ l.cantidad }}</td>
+            <td class="text-right">{{ l.costo_unitario }}</td><td class="text-right">{{ l.subtotal }}</td>
+            <td class="text-right">
+              {% if object.esta_abierto and perm.mantenimiento.gestionar %}
+              <form method="post" action="{% url 'mantenimiento:servicio_repuesto_quitar' object.pk l.pk %}" class="m-0">
+                {% csrf_token %}<button class="btn btn-peligro !px-2 !py-1" title="Quitar y devolver al inventario">🗑️</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}<tr><td colspan="5" class="text-slate-500">Sin repuestos.</td></tr>{% endfor %}
+        </tbody>
+        <tfoot class="border-t border-slate-200 bg-slate-50 text-sm">
+          <tr><td colspan="3" class="px-4 py-1.5 text-right">Repuestos</td><td class="px-4 py-1.5 text-right">{{ object.costo_repuestos }}</td><td></td></tr>
+          <tr><td colspan="3" class="px-4 py-1.5 text-right">Mano de obra</td><td class="px-4 py-1.5 text-right">{{ object.costo_mano_obra }}</td><td></td></tr>
+          <tr><td colspan="3" class="px-4 py-1.5 text-right font-bold">Total</td><td class="px-4 py-1.5 text-right font-bold">{{ object.costo_total }}</td><td></td></tr>
+        </tfoot>
+      </table>
+    </div>
+    {% if object.esta_abierto and perm.mantenimiento.gestionar %}
+    <form method="post" action="{% url 'mantenimiento:servicio_repuesto_agregar' object.pk %}" class="border-t border-slate-200 p-4">
+      {% csrf_token %}
+      <div class="grid grid-cols-1 gap-2 sm:grid-cols-6">
+        <div class="sm:col-span-3">{{ form_repuesto.repuesto }}</div>
+        <div class="sm:col-span-2">{{ form_repuesto.cantidad }}</div>
+        <div><button class="btn btn-primario mt-1 w-full">➕ Agregar</button></div>
+      </div>
+      <p class="mt-2 text-xs text-slate-500">Al agregar, la cantidad se descuenta del inventario (salida de kardex).</p>
+    </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

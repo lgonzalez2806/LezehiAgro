@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% load ui %}
+{% block title %}{{ object.codigo_interno }}{% endblock %}
+
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+  <h1 class="text-2xl font-bold">{{ object.codigo_interno }} · {{ object.marca }} {{ object.modelo }}
+    <span class="badge align-middle {{ object.estado_clase|badge }}">{{ object.get_estado_display }}</span></h1>
+  <div class="flex gap-2">
+    {% if perm.equipos.gestionar %}<a class="btn btn-contorno" href="{% url 'equipos:editar' object.pk %}">✏️ Editar</a>{% endif %}
+    <a class="btn btn-gris" href="{% url 'equipos:lista' %}">Volver</a>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+  <section class="tarjeta">
+    <h2 class="tarjeta-titulo">Identificación</h2>
+    <dl class="datos tarjeta-cuerpo">
+      <dt>Propietario</dt><dd><a class="enlace" href="{{ object.cliente.get_absolute_url }}">{{ object.cliente }}</a></dd>
+      <dt>Tipo</dt><dd>{{ object.get_tipo_display }}</dd>
+      <dt>Número de serie</dt><dd>{{ object.numero_serie }}</dd>
+      <dt>Año</dt><dd>{{ object.anio }}</dd>
+      {% if object.observaciones %}<dt>Observaciones</dt><dd>{{ object.observaciones|linebreaksbr }}</dd>{% endif %}
+    </dl>
+  </section>
+
+  <div class="space-y-4 lg:col-span-2">
+    <section class="tarjeta">
+      <h2 class="tarjeta-titulo">
+        <span>Plan preventivo</span>
+        {% if perm.mantenimiento.gestionar %}<a class="btn btn-claro !py-1" href="{% url 'mantenimiento:plan_crear' %}?equipo={{ object.pk }}">➕ Nuevo plan</a>{% endif %}
+      </h2>
+      <div class="overflow-x-auto"><table class="tabla"><tbody>
+        {% for p in planes %}
+        <tr>
+          <td>{{ p.nombre }}<p class="text-xs text-slate-500">Cada {{ p.intervalo_dias }} días</p></td>
+          <td>{{ p.proximo_texto }}</td>
+          <td><span class="badge {{ p.estado_clase|badge }}">{{ p.estado_texto }}</span></td>
+        </tr>
+        {% empty %}<tr><td class="text-slate-500">Sin planes preventivos.</td></tr>{% endfor %}
+      </tbody></table></div>
+    </section>
+  </div>
+</div>
+{% endblock %}
