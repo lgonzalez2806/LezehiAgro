@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% load ui %}
+{% block title %}Garantía {{ object.equipo.codigo_interno }}{% endblock %}
+
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+  <h1 class="text-2xl font-bold">Garantía · {{ object.equipo.codigo_interno }}
+    <span class="badge align-middle {{ object.estado_clase|badge }}">{{ object.estado_texto }}</span></h1>
+  <div class="flex gap-2">
+    {% if perm.garantias.gestionar %}<a class="btn btn-contorno" href="{% url 'garantias:editar' object.pk %}">✏️ Editar</a>{% endif %}
+    <a class="btn btn-gris" href="{% url 'garantias:lista' %}">Volver</a>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+  <section class="tarjeta">
+    <h2 class="tarjeta-titulo">Cobertura</h2>
+    <dl class="datos tarjeta-cuerpo">
+      <dt>Equipo</dt><dd><a class="enlace" href="{{ object.equipo.get_absolute_url }}">{{ object.equipo }}</a></dd>
+      <dt>Propietario</dt><dd>{{ object.equipo.cliente }}</dd>
+      <dt>Referencia</dt><dd>{{ object.referencia|default:"—" }}</dd>
+      <dt>Vigencia</dt><dd>{{ object.fecha_inicio|date:"d/m/Y" }} al {{ object.fecha_fin|date:"d/m/Y" }}</dd>
+      <dt>Condiciones</dt><dd>{{ object.condiciones|linebreaksbr }}</dd>
+    </dl>
+  </section>
+
+  <section class="tarjeta lg:col-span-2">
+    <h2 class="tarjeta-titulo">Órdenes de trabajo que usaron esta garantía</h2>
+    <div class="overflow-x-auto">
+      <table class="tabla">
+        <thead><tr><th>Orden</th><th>Falla reportada</th><th>Estado</th></tr></thead>
+        <tbody>
+          {% for o in ordenes %}
+          <tr>
+            <td><a class="enlace" href="{{ o.get_absolute_url }}">{{ o.numero }}</a></td>
+            <td>{{ o.falla_reportada|truncatechars:70 }}</td>
+            <td><span class="badge {{ o.estado_clase|badge }}">{{ o.get_estado_display }}</span></td>
+          </tr>
+          {% empty %}<tr><td colspan="3" class="text-slate-500">Todavía no se ha usado.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

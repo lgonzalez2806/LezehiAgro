@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% load ui %}
+{% block title %}Registro de auditoría{% endblock %}
+
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+  <h1 class="text-2xl font-bold">Registro de auditoría
+    <span class="badge align-middle {{ object.accion_clase|badge }}">{{ object.get_accion_display }}</span></h1>
+  <a class="btn btn-gris" href="{% url 'auditoria:lista' %}">Volver</a>
+</div>
+
+<section class="tarjeta mb-4">
+  <h2 class="tarjeta-titulo">Quién, cuándo y sobre qué</h2>
+  <dl class="datos tarjeta-cuerpo">
+    <dt>Fecha y hora</dt><dd>{{ object.fecha|date:"d/m/Y H:i:s" }}</dd>
+    <dt>Usuario</dt><dd>{{ object.usuario_texto|default:"—" }}</dd>
+    <dt>Módulo</dt><dd>{{ object.modelo|default:"—" }}</dd>
+    <dt>Registro</dt><dd>{{ object.objeto_texto|default:"—" }} {% if object.objeto_id %}<span class="text-xs text-slate-500">(id {{ object.objeto_id }})</span>{% endif %}</dd>
+    {% if object.referencia %}<dt>Referencia</dt><dd><a class="enlace" href="{% url 'auditoria:lista' %}?ref={{ object.referencia|urlencode }}">{{ object.referencia }} · ver todo lo relacionado</a></dd>{% endif %}
+    <dt>Dirección IP</dt><dd>{{ object.ip|default:"—" }}</dd>
+  </dl>
+</section>
+
+{% if object.lista_cambios %}
+<section class="tarjeta">
+  <h2 class="tarjeta-titulo">{% if object.accion == 'EDITAR' %}Qué cambió{% elif object.accion == 'CREAR' %}Valores con que se creó{% else %}Valores que tenía{% endif %}</h2>
+  <div class="overflow-x-auto"><table class="tabla">
+    <thead><tr><th>Campo</th>{% if object.accion == 'EDITAR' %}<th>Antes</th><th>Después</th>{% else %}<th>Valor</th>{% endif %}</tr></thead>
+    <tbody>
+      {% for c in object.lista_cambios %}
+      <tr>
+        <td class="font-medium">{{ c.campo }}</td>
+        {% if object.accion == 'EDITAR' %}
+        <td class="text-red-700">{{ c.antes|default:"—" }}</td><td class="text-green-700">{{ c.despues|default:"—" }}</td>
+        {% elif object.accion == 'CREAR' %}<td>{{ c.despues }}</td>
+        {% else %}<td>{{ c.antes }}</td>{% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endif %}
+{% endblock %}

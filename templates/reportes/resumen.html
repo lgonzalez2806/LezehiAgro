@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% load ui %}
+{% block title %}Reportes{% endblock %}
+
+{# Métricas del taller para el rango elegido. Variable: m (ver reportes/services.py). #}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+  <h1 class="text-2xl font-bold">📊 Reportes del taller</h1>
+  <div class="flex gap-2">
+  <a class="btn btn-contorno" href="{% url 'reportes:resumen_pdf' %}?desde={{ m.desde|date:'Y-m-d' }}&hasta={{ m.hasta|date:'Y-m-d' }}" target="_blank" rel="noopener">📄 Reporte (PDF)</a>
+  <a class="btn btn-contorno" href="{% url 'reportes:ordenes_csv' %}?desde={{ m.desde|date:'Y-m-d' }}&hasta={{ m.hasta|date:'Y-m-d' }}">⬇️ Descargar órdenes (CSV)</a>
+  </div>
+</div>
+
+<form method="get" class="tarjeta tarjeta-cuerpo mb-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+  <div>
+    <label class="etiqueta" for="desde">Desde</label>
+    <input id="desde" type="date" name="desde" value="{{ m.desde|date:'Y-m-d' }}" class="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm">
+  </div>
+  <div>
+    <label class="etiqueta" for="hasta">Hasta</label>
+    <input id="hasta" type="date" name="hasta" value="{{ m.hasta|date:'Y-m-d' }}" class="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm">
+  </div>
+  <button class="btn btn-primario">Ver reporte</button>
+  <p class="text-xs text-slate-500">Del {{ m.desde|date:"d/m/Y" }} al {{ m.hasta|date:"d/m/Y" }}.</p>
+</form>
+
+<div class="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-5">
+  <div class="tarjeta tarjeta-cuerpo"><p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Órdenes creadas</p><p class="mt-1 text-3xl font-light text-green-700">{{ m.creadas }}</p></div>
+  <div class="tarjeta tarjeta-cuerpo"><p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Finalizadas</p><p class="mt-1 text-3xl font-light text-green-700">{{ m.finalizadas }}</p></div>
+  <div class="tarjeta tarjeta-cuerpo"><p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Entregadas</p><p class="mt-1 text-3xl font-light text-green-700">{{ m.entregadas }}</p></div>
+  <div class="tarjeta tarjeta-cuerpo"><p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Canceladas</p><p class="mt-1 text-3xl font-light text-green-700">{{ m.canceladas }}</p></div>
+  <div class="tarjeta tarjeta-cuerpo"><p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Días promedio de reparación</p><p class="mt-1 text-3xl font-light text-green-700">{% if m.dias_promedio is not None %}{{ m.dias_promedio }}{% else %}—{% endif %}</p></div>
+</div>
+
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+  <section class="tarjeta">
+    <h2 class="tarjeta-titulo">💰 Costos de las órdenes finalizadas</h2>
+    <dl class="datos tarjeta-cuerpo">
+      <dt>Mano de obra</dt><dd>B/. {{ m.costos.mano_obra|floatformat:2 }}</dd>
+      <dt>Repuestos (precio de venta)</dt><dd>B/. {{ m.costos.repuestos|floatformat:2 }} <span class="text-xs text-slate-500">· costo de bodega {{ m.costos.repuestos_costo|floatformat:2 }} · margen {{ m.costos.margen_repuestos|floatformat:2 }}</span></dd>
+      <dt>Otros cargos</dt><dd>B/. {{ m.costos.otros|floatformat:2 }}</dd>
+      <dt>Total trabajado</dt><dd>B/. {{ m.costos.total|floatformat:2 }}</dd>
+      <dt>Cobrado a clientes</dt><dd class="!text-2xl font-semibold text-green-700">B/. {{ m.costos.a_cobrar|floatformat:2 }}</dd>
+      <dt>Absorbido por garantía (no se cobra)</dt><dd>B/. {{ m.costos.garantia|floatformat:2 }}</dd>
+    </dl>
+  </section>
+
+  <section class="tarjeta">
+    <h2 class="tarjeta-titulo">🧾 Cotizaciones</h2>
+    <dl class="datos tarjeta-cuerpo">
+      <dt>Emitidas</dt><dd>{{ m.cotizaciones.emitidas }}</dd>
+      <dt>Aprobadas · Rechazadas · Pendientes</dt><dd>{{ m.cotizaciones.aprobadas }} · {{ m.cotizaciones.rechazadas }} · {{ m.cotizaciones.pendientes }}</dd>
+      <dt>Tasa de aprobación</dt><dd class="!text-2xl font-semibold text-green-700">{% if m.cotizaciones.tasa_aprobacion is not None %}{{ m.cotizaciones.tasa_aprobacion }} %{% else %}—{% endif %}</dd>
+    </dl>
+    <p class="px-4 pb-4 text-xs text-slate-500">Hoy hay {{ m.abiertas_hoy }} orden(es) abiertas en el taller.</p>
+  </section>
+
+  <section class="tarjeta">
+    <h2 class="tarjeta-titulo">Órdenes creadas por estado</h2>
+    <table class="tabla"><tbody>{% for texto, n in m.por_estado %}<tr><td>{{ texto }}</td><td class="text-right font-semibold">{{ n }}</td></tr>{% endfor %}</tbody></table>
+  </section>
+
+  <section class="tarjeta">
+    <h2 class="tarjeta-titulo">Severidad · prioridad · cobertura</h2>
+    <table class="tabla"><tbody>
+      {% for texto, n in m.por_severidad %}<tr><td>Severidad: {{ texto }}</td><td class="text-right font-semibold">{{ n }}</td></tr>{% endfor %}
+      {% for texto, n in m.por_prioridad %}<tr><td>Prioridad: {{ texto }}</td><td class="text-right font-semibold">{{ n }}</td></tr>{% endfor %}
+      {% for texto, n in m.por_cobertura %}<tr><td>{{ texto }}</td><td class="text-right font-semibold">{{ n }}</td></tr>{% endfor %}
+    </tbody></table>
+  </section>
+
+  <section class="tarjeta">
+    <h2 class="tarjeta-titulo">👷 Horas por técnico</h2>
+    <div class="overflow-x-auto"><table class="tabla">
+      <thead><tr><th>Técnico</th><th class="text-right">Órdenes</th><th class="text-right">Horas</th><th class="text-right">Importe</th></tr></thead>
+      <tbody>
+        {% for t in m.por_tecnico %}<tr><td>{{ t.nombre }}</td><td class="text-right">{{ t.ordenes }}</td><td class="text-right">{{ t.total_horas }}</td><td class="text-right">{{ t.total_importe|floatformat:2 }}</td></tr>
+        {% empty %}<tr><td colspan="4" class="text-slate-500">Sin horas registradas en el período.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="tarjeta">
+    <h2 class="tarjeta-titulo">📦 Repuestos más usados</h2>
+    <div class="overflow-x-auto"><table class="tabla">
+      <thead><tr><th>Repuesto</th><th class="text-right">Cantidad</th></tr></thead>
+      <tbody>
+        {% for r in m.top_repuestos %}<tr><td>{{ r.repuesto__codigo }} · {{ r.repuesto__nombre }}</td><td class="text-right">{{ r.cantidad }}</td></tr>
+        {% empty %}<tr><td colspan="2" class="text-slate-500">Sin consumos en el período.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="tarjeta lg:col-span-2">
+    <h2 class="tarjeta-titulo">🚜 Equipos con más órdenes</h2>
+    <div class="overflow-x-auto"><table class="tabla">
+      <thead><tr><th>Equipo</th><th class="text-right">Órdenes</th></tr></thead>
+      <tbody>
+        {% for e in m.top_equipos %}<tr><td>{{ e.equipo__codigo_interno }} · {{ e.equipo__marca }} {{ e.equipo__modelo }}</td><td class="text-right">{{ e.n }}</td></tr>
+        {% empty %}<tr><td colspan="2" class="text-slate-500">Sin órdenes en el período.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+</div>
+{% endblock %}

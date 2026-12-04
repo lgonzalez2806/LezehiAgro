@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% load ui %}
+{% block title %}{{ object.nombre }}{% endblock %}
+
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+  <h1 class="text-2xl font-bold">{{ object.nombre }} <span class="badge align-middle {{ object.activo_clase|badge }}">{{ object.activo_texto }}</span></h1>
+  <div class="flex gap-2">
+    {% if perm.clientes.gestionar %}<a class="btn btn-contorno" href="{% url 'clientes:editar' object.pk %}">✏️ Editar</a>{% endif %}
+    <a class="btn btn-gris" href="{% url 'clientes:lista' %}">Volver</a>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+  <section class="tarjeta">
+    <h2 class="tarjeta-titulo">Datos de contacto</h2>
+    <dl class="datos tarjeta-cuerpo">
+      <dt>Tipo</dt><dd>{{ object.get_tipo_display }}</dd>
+      <dt>Cédula / RUC</dt><dd>{{ object.documento }}</dd>
+      <dt>Teléfono</dt><dd>{{ object.telefono }}</dd>
+      <dt>Correo</dt><dd>{{ object.correo|default:"—" }}</dd>
+      <dt>Dirección</dt><dd>{{ object.direccion|default:"—" }}</dd>
+      <dt>Contacto</dt><dd>{{ object.contacto|default:"—" }}</dd>
+      {% if object.notas %}<dt>Notas</dt><dd>{{ object.notas|linebreaksbr }}</dd>{% endif %}
+    </dl>
+  </section>
+
+  <div class="space-y-4 lg:col-span-2">
+    <section class="tarjeta">
+      <h2 class="tarjeta-titulo">
+        <span>Equipos del propietario</span>
+        {% if perm.equipos.gestionar %}<a class="btn btn-claro !py-1" href="{% url 'equipos:crear' %}?cliente={{ object.pk }}">➕ Agregar equipo</a>{% endif %}
+      </h2>
+      <div class="overflow-x-auto"><table class="tabla"><tbody>
+        {% for e in equipos %}
+        <tr>
+          <td><a class="enlace" href="{{ e.get_absolute_url }}">{{ e.codigo_interno }}</a></td>
+          <td>{{ e.marca }} {{ e.modelo }} ({{ e.anio }})</td>
+          <td><span class="badge {{ e.estado_clase|badge }}">{{ e.get_estado_display }}</span></td>
+        </tr>
+        {% empty %}<tr><td class="text-slate-500">Este cliente aún no tiene equipos.</td></tr>{% endfor %}
+      </tbody></table></div>
+    </section>
+  </div>
+</div>
+{% endblock %}

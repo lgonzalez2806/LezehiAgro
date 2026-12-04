@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Acta de entrega {{ object.numero }}{% endblock %}
+
+{# Acta de entrega lista para imprimir (botón Imprimir o Ctrl+P). #}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-2 print:hidden">
+  <h1 class="text-2xl font-bold">Acta de entrega · {{ object.numero }}</h1>
+  <div class="flex gap-2">
+    <a href="{% url 'ordenes:acta_pdf' object.pk %}" target="_blank" rel="noopener" class="btn btn-contorno">📄 PDF</a>
+    <button type="button" onclick="window.print()" class="btn btn-primario">🖨️ Imprimir</button>
+    <a href="{{ object.get_absolute_url }}" class="btn btn-gris">Volver a la orden</a>
+  </div>
+</div>
+
+<article class="tarjeta tarjeta-cuerpo max-w-3xl">
+  <h2 class="mb-1 text-xl font-bold text-green-800">🌱 LeZehiAgro · Acta de entrega de equipo</h2>
+  <p class="mb-4 text-sm text-slate-500">Orden {{ object.numero }} · entregada el {{ object.entrega.fecha|date:"d/m/Y H:i" }}</p>
+
+  <dl class="datos">
+    <dt>Cliente</dt><dd>{{ object.equipo.cliente }}</dd>
+    <dt>Equipo</dt><dd>{{ object.equipo }} · serie {{ object.equipo.numero_serie }}</dd>
+    <dt>Falla reportada</dt><dd>{{ object.falla_reportada|linebreaksbr }}</dd>
+    {% if object.cierre %}
+    <dt>Trabajo realizado</dt><dd>{{ object.cierre.trabajo_realizado|linebreaksbr }}</dd>
+    <dt>Resultado de las pruebas</dt><dd>{{ object.cierre.resultado_pruebas|linebreaksbr }}</dd>
+    {% if object.cierre.recomendaciones %}<dt>Recomendaciones</dt><dd>{{ object.cierre.recomendaciones|linebreaksbr }}</dd>{% endif %}
+    {% endif %}
+    <dt>Cobertura</dt><dd>{{ object.get_tipo_cobertura_display }}</dd>
+    <dt>Total a cobrar</dt><dd class="!text-xl font-semibold">B/. {{ object.entrega.total_cobrado }}</dd>
+    <dt>Recibe el equipo</dt><dd>{{ object.entrega.recibido_por }} · documento {{ object.entrega.documento_recibe }}</dd>
+    <dt>Conformidad</dt><dd>{% if object.entrega.conforme %}El cliente está conforme con el trabajo.{% else %}El cliente deja constancia de reparos.{% endif %}</dd>
+    {% if object.entrega.observaciones %}<dt>Observaciones</dt><dd>{{ object.entrega.observaciones|linebreaksbr }}</dd>{% endif %}
+    <dt>Entregó</dt><dd>{{ object.entrega.entregada_por|default:"—" }}</dd>
+  </dl>
+
+  <div class="mt-10 grid grid-cols-2 gap-8 text-center text-xs text-slate-500">
+    <div class="border-t border-slate-400 pt-1">Firma de quien recibe</div>
+    <div class="border-t border-slate-400 pt-1">Firma del taller</div>
+  </div>
+</article>
+{% endblock %}

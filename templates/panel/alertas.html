@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% load ui %}
+{% block title %}Alertas operativas{% endblock %}
+
+{# Todas las alertas reunidas; ?tipo= filtra por categoría. #}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+  <h1 class="text-2xl font-bold">🚨 Alertas operativas <span class="text-base font-normal text-slate-500">({{ total }})</span></h1>
+</div>
+
+<div class="mb-4 flex flex-wrap gap-2">
+  <a class="btn {% if not tipo %}btn-primario{% else %}btn-gris{% endif %}" href="{% url 'panel:alertas' %}">Todas ({{ total }})</a>
+  {% for clave, texto, n in categorias %}
+  <a class="btn {% if tipo == clave %}btn-primario{% else %}btn-gris{% endif %}" href="?tipo={{ clave }}">{{ texto }} ({{ n }})</a>
+  {% endfor %}
+</div>
+
+<div class="tarjeta overflow-hidden">
+  <ul class="divide-y divide-slate-100">
+    {% for a in alertas %}
+    <li class="flex items-center justify-between gap-2 px-4 py-3 text-sm">
+      <div>
+        <a class="enlace" href="{{ a.url }}">{{ a.titulo }}</a>
+        <p class="text-xs text-slate-500">{{ a.detalle }}</p>
+      </div>
+      <span class="badge {{ a.nivel|badge }}">{% if a.nivel == 'danger' %}Urgente{% elif a.nivel == 'warning' %}Atender{% else %}Aviso{% endif %}</span>
+    </li>
+    {% empty %}
+    <li class="px-4 py-8 text-center text-sm text-slate-500">Sin alertas en esta categoría.</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}

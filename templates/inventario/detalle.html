@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% load ui %}
+{% block title %}{{ object.nombre }}{% endblock %}
+
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+  <h1 class="text-2xl font-bold">{{ object.codigo }} · {{ object.nombre }}
+    <span class="badge align-middle {{ object.stock_clase|badge }}">{{ object.stock_texto }}</span></h1>
+  <div class="flex flex-wrap gap-2">
+    {% if perm.inventario.gestionar %}
+      <a class="btn btn-primario" href="{% url 'inventario:movimiento' object.pk %}">🔁 Registrar movimiento</a>
+      <a class="btn btn-contorno" href="{% url 'inventario:editar' object.pk %}">✏️ Editar</a>
+    {% endif %}
+    <a class="btn btn-gris" href="{% url 'inventario:lista' %}">Volver</a>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+  <section class="tarjeta">
+    <h2 class="tarjeta-titulo">Datos</h2>
+    <dl class="datos tarjeta-cuerpo">
+      <dt>Existencia</dt><dd class="!text-2xl font-semibold text-green-700">{{ object.existencia }} {{ object.get_unidad_display }}</dd>
+      <dt>Stock mínimo</dt><dd>{{ object.stock_minimo }}</dd>
+      <dt>Costo unitario</dt><dd>{{ object.costo }}</dd>
+      <dt>Precio de venta</dt><dd>{{ object.precio_venta }} <span class="text-xs text-slate-500">(ganancia {{ object.margen }} por unidad)</span></dd>
+      <dt>Valor en bodega</dt><dd>{{ object.valor_total }}</dd>
+      <dt>Ubicación</dt><dd>{{ object.ubicacion|default:"—" }}</dd>
+      <dt>Descripción</dt><dd>{{ object.descripcion|default:"—" }}</dd>
+    </dl>
+  </section>
+
+  <section class="tarjeta lg:col-span-2">
+    <h2 class="tarjeta-titulo">Últimos movimientos (kardex)</h2>
+    <div class="overflow-x-auto">
+      <table class="tabla">
+        <thead><tr><th>Fecha</th><th>Tipo</th><th class="text-right">Cantidad</th><th class="text-right">Existencia</th><th>Motivo</th><th>Usuario</th></tr></thead>
+        <tbody>
+          {% for m in movimientos %}
+          <tr>
+            <td>{{ m.fecha|date:"d/m/Y H:i" }}</td>
+            <td><span class="badge {{ m.tipo_clase|badge }}">{{ m.get_tipo_display }}</span></td>
+            <td class="text-right">{{ m.cantidad }}</td><td class="text-right">{{ m.existencia_posterior }}</td>
+            <td>{{ m.motivo|default:"—" }}</td><td>{{ m.usuario|default:"—" }}</td>
+          </tr>
+          {% empty %}<tr><td colspan="6" class="text-slate-500">Sin movimientos.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

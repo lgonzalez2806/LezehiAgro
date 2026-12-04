@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% load ui %}
+{% block title %}Auditoría{% endblock %}
+
+{# Bitácora: quién hizo qué, cuándo y sobre qué registro. Filtros por GET. #}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+  <h1 class="text-2xl font-bold">🕵️ Auditoría y trazabilidad</h1>
+  {% if filtros.ref %}<span class="badge {{ 'info'|badge }}">Mostrando todo lo de {{ filtros.ref }}</span>{% endif %}
+</div>
+
+<form method="get" class="tarjeta tarjeta-cuerpo mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+  <div class="lg:col-span-2">
+    <label class="etiqueta" for="q">Buscar</label>
+    <input id="q" type="search" name="q" value="{{ filtros.q }}" placeholder="Usuario, registro o referencia"
+           class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-green-600 focus:outline-none focus:ring-2 focus:ring-green-200">
+  </div>
+  <div>
+    <label class="etiqueta" for="accion">Acción</label>
+    <select id="accion" name="accion" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm">
+      <option value="">Todas</option>
+      {% for valor, texto in acciones %}<option value="{{ valor }}" {% if filtros.accion == valor %}selected{% endif %}>{{ texto }}</option>{% endfor %}
+    </select>
+  </div>
+  <div>
+    <label class="etiqueta" for="modulo">Módulo</label>
+    <select id="modulo" name="modulo" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm">
+      <option value="">Todos</option>
+      {% for m in modulos %}<option value="{{ m }}" {% if filtros.modulo == m %}selected{% endif %}>{{ m }}</option>{% endfor %}
+    </select>
+  </div>
+  <div>
+    <label class="etiqueta" for="desde">Desde</label>
+    <input id="desde" type="date" name="desde" value="{{ filtros.desde }}" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm">
+  </div>
+  <div>
+    <label class="etiqueta" for="hasta">Hasta</label>
+    <input id="hasta" type="date" name="hasta" value="{{ filtros.hasta }}" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm">
+  </div>
+  <input type="hidden" name="ref" value="{{ filtros.ref }}">
+  <div class="flex gap-2 sm:col-span-2 lg:col-span-6">
+    <button class="btn btn-contorno">🔍 Filtrar</button>
+    <a class="btn btn-gris" href="{% url 'auditoria:lista' %}">Limpiar</a>
+  </div>
+</form>
+
+<div class="tarjeta overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="tabla">
+      <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Módulo</th><th>Registro</th><th>Referencia</th><th>IP</th></tr></thead>
+      <tbody>
+        {% for r in page_obj %}
+        <tr>
+          <td><a class="enlace" href="{% url 'auditoria:detalle' r.pk %}">{{ r.fecha|date:"d/m/Y H:i:s" }}</a></td>
+          <td>{{ r.usuario_texto|default:"—" }}</td>
+          <td><span class="badge {{ r.accion_clase|badge }}">{{ r.get_accion_display }}</span></td>
+          <td>{{ r.modelo|default:"—" }}</td>
+          <td>{{ r.objeto_texto|default:"—" }}</td>
+          <td>{% if r.referencia %}<a class="enlace" href="?ref={{ r.referencia|urlencode }}">{{ r.referencia }}</a>{% else %}—{% endif %}</td>
+          <td class="text-slate-500">{{ r.ip|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="py-8 text-center text-slate-500">No hay registros con esos filtros.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include 'includes/paginacion.html' %}
+{% endblock %}

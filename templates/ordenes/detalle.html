@@ -1,0 +1,301 @@
+{% extends 'base.html' %}
+{% load ui %}
+{% block title %}{{ object.numero }}{% endblock %}
+
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+  <h1 class="text-2xl font-bold">{{ object.numero }} · {{ object.equipo.codigo_interno }}
+    <span class="badge align-middle {{ object.estado_clase|badge }}">{{ object.get_estado_display }}</span>
+    <span class="badge align-middle {{ object.cobertura_clase|badge }}">{{ object.get_tipo_cobertura_display }}</span></h1>
+  <div class="flex gap-2">
+    {% if perm.auditoria.ver %}<a class="btn btn-gris" href="{% url 'auditoria:lista' %}?ref={{ object.numero }}">🔎 Trazabilidad</a>{% endif %}
+    {% if acta %}<a class="btn btn-gris" href="{% url 'ordenes:acta' object.pk %}">🖨️ Acta de entrega</a>
+    <a class="btn btn-gris" href="{% url 'ordenes:acta_pdf' object.pk %}" target="_blank" rel="noopener">📄 Acta (PDF)</a>{% endif %}
+    <a class="btn btn-gris" href="{% url 'ordenes:pdf' object.pk %}" target="_blank" rel="noopener">📄 PDF</a>
+    {% if gestiona and object.editable %}<a class="btn btn-contorno" href="{% url 'ordenes:editar' object.pk %}">✏️ Editar</a>{% endif %}
+    <a class="btn btn-gris" href="{% url 'ordenes:lista' %}">Volver</a>
+  </div>
+</div>
+
+{# recorrido de la orden #}
+<ol class="mb-4 flex flex-wrap gap-1.5 text-xs font-semibold">
+  {% for paso in pasos %}
+  <li class="badge {% if paso.situacion == 'actual' %}bg-green-700 text-white{% elif paso.situacion == 'hecho' %}bg-green-100 text-green-800{% else %}bg-slate-100 text-slate-500{% endif %}">{{ forloop.counter }}. {{ paso.texto }}</li>
+  {% endfor %}
+  {% if object.estado == 'CANCELADA' %}<li class="badge {{ 'danger'|badge }}">Cancelada</li>{% endif %}
+</ol>
+
+{# Botones para avanzar la orden #}
+{% if acciones %}
+<section class="tarjeta mb-4">
+  <h2 class="tarjeta-titulo">Siguiente paso</h2>
+  <div class="flex flex-wrap items-start gap-3 tarjeta-cuerpo">
+    {% for a in acciones %}
+    {% if a.url %}
+    <a href="{{ a.url }}" class="btn {{ a.clase }}">{{ a.texto }}</a>
+    {% else %}
+    <form method="post" action="{% url 'ordenes:estado' object.pk %}" class="m-0 flex flex-wrap items-center gap-2">
+      {% csrf_token %}
+      <input type="hidden" name="estado" value="{{ a.estado }}">
+      {% if a.pide_nota %}
+        <input type="text" name="nota" required maxlength="250" placeholder="Motivo de la cancelación"
+               class="block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-green-600 focus:outline-none focus:ring-2 focus:ring-green-200">
+      {% endif %}
+      <button type="submit" class="btn {{ a.clase }}">{{ a.texto }}</button>
+    </form>
+    {% endif %}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+  {# ---------------- columna izquierda ---------------- #}
+  <div class="space-y-4">
+    <section class="tarjeta">
+      <h2 class="tarjeta-titulo">Datos de la orden</h2>
+      <dl class="datos tarjeta-cuerpo">
+        <dt>Equipo</dt><dd><a class="enlace" href="{{ object.equipo.get_absolute_url }}">{{ object.equipo }}</a></dd>
+        <dt>Propietario</dt><dd>{{ object.equipo.cliente }}</dd>
+        <dt>Ingreso del equipo</dt><dd>{{ object.fecha_ingreso|date:"d/m/Y" }}</dd>
+        <dt>Horario programado</dt><dd>{{ object.inicio_programado|date:"d/m/Y H:i" }} → {{ object.fin_programado|date:"d/m/Y H:i" }}</dd>
+        <dt>Falla reportada</dt><dd>{{ object.falla_reportada|linebreaksbr }}</dd>
+        {% if object.es_garantia %}
+        <dt>Garantía</dt><dd><a class="enlace" href="{{ object.garantia.get_absolute_url }}">{{ object.garantia }}</a>
+          {% if object.garantia_validada_en %}<p class="text-xs text-slate-500">Validada el {{ object.garantia_validada_en|date:"d/m/Y H:i" }}</p>{% endif %}</dd>
+        {% endif %}
+        {% if object.observaciones %}<dt>Observaciones</dt><dd>{{ object.observaciones|linebreaksbr }}</dd>{% endif %}
+        <dt>Creada por</dt><dd>{{ object.creada_por|default:"—" }} · {{ object.fecha_creacion|date:"d/m/Y H:i" }}</dd>
+        {% if object.fecha_finalizacion %}<dt>Finalizada</dt><dd>{{ object.fecha_finalizacion|date:"d/m/Y H:i" }}</dd>{% endif %}
+        {% if object.fecha_entrega %}<dt>Entregada</dt><dd>{{ object.fecha_entrega|date:"d/m/Y H:i" }}</dd>{% endif %}
+      </dl>
+    </section>
+
+    {# técnicos #}
+    <section class="tarjeta">
+      <h2 class="tarjeta-titulo">
+        <span>Técnicos asignados</span>
+        {% if gestiona and object.editable %}<a class="btn btn-claro !py-1" href="{% url 'ordenes:tecnico_asignar' object.pk %}">➕ Asignar</a>{% endif %}
+      </h2>
+      <ul class="divide-y divide-slate-100">
+        {% for a in asignaciones %}
+        <li class="flex items-center justify-between gap-2 px-4 py-3 text-sm">
+          <span>{{ a.tecnico.nombre_completo }}</span>
+          {% if gestiona and object.editable %}
+          <form method="post" action="{% url 'ordenes:tecnico_quitar' object.pk a.pk %}" class="m-0">{% csrf_token %}<button class="btn btn-peligro !py-1">Quitar</button></form>
+          {% endif %}
+        </li>
+        {% empty %}<li class="px-4 py-3 text-sm text-slate-500">Sin técnicos asignados.</li>{% endfor %}
+      </ul>
+    </section>
+
+    {# costeo #}
+    <section class="tarjeta">
+      <h2 class="tarjeta-titulo">Costeo de la orden</h2>
+      <dl class="datos tarjeta-cuerpo">
+        <dt>Mano de obra</dt><dd>{{ object.costo_mano_obra }}</dd>
+        <dt>Repuestos (a precio de venta)</dt><dd>{{ object.costo_repuestos }}
+          <span class="text-xs text-slate-500">· costo de bodega {{ object.costo_repuestos_interno }}</span></dd>
+        <dt>Otros cargos</dt><dd>{{ object.total_otros_cargos }}</dd>
+        <dt>Total de la orden</dt><dd>{{ object.total_orden }}</dd>
+        <dt>A cobrar al cliente</dt><dd class="!text-2xl font-semibold text-green-700">{{ object.total_a_cobrar }}</dd>
+      </dl>
+      {% if object.es_garantia %}<p class="px-4 pb-4 text-xs text-slate-500">Reparación en garantía: el total se calcula pero no se cobra.</p>{% endif %}
+      {% if object.excede_cotizacion %}<p class="mx-4 mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">El total supera la cotización aprobada ({{ object.cotizacion_aprobada.total }}). Avisa al cliente.</p>{% endif %}
+    </section>
+  </div>
+
+  {# ---------------- columna derecha ---------------- #}
+  <div class="space-y-4 lg:col-span-2">
+    {# diagnóstico #}
+    <section class="tarjeta">
+      <h2 class="tarjeta-titulo">
+        <span>Diagnóstico y severidad</span>
+        {% if opera and object.estado == 'EN_DIAGNOSTICO' %}<a class="btn btn-claro !py-1" href="{% url 'ordenes:diagnostico' object.pk %}">✏️ Registrar diagnóstico</a>{% endif %}
+      </h2>
+      <dl class="datos tarjeta-cuerpo">
+        <dt>Diagnóstico técnico</dt><dd>{{ object.diagnostico|linebreaksbr|default:"—" }}</dd>
+        <dt>Causa probable</dt><dd>{{ object.causa_probable|linebreaksbr|default:"—" }}</dd>
+        <dt>Prioridad · Severidad</dt>
+        <dd><span class="badge {{ object.prioridad_clase|badge }}">{{ object.get_prioridad_display }}</span>
+            {% if object.severidad %}<span class="badge {{ object.severidad_clase|badge }}">{{ object.get_severidad_display }}</span>{% else %}<span class="text-slate-500">severidad sin registrar</span>{% endif %}</dd>
+        <dt>Condición del equipo antes de reparar</dt><dd>{% if object.condicion_equipo %}{{ object.get_condicion_equipo_display }}{% else %}—{% endif %}</dd>
+      </dl>
+      {% if object.estado == 'EN_DIAGNOSTICO' and not object.diagnostico_completo %}
+      <p class="mx-4 mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">Falta para poder reparar: {{ object.faltantes_diagnostico|join:", " }}.</p>
+      {% endif %}
+    </section>
+
+    {# cotización #}
+    <section class="tarjeta">
+      <h2 class="tarjeta-titulo">
+        <span>Cotización y aprobación del cliente</span>
+        {% if gestiona and object.estado == 'EN_DIAGNOSTICO' and not object.es_garantia and not cotizacion_pendiente %}<a class="btn btn-claro !py-1" href="{% url 'ordenes:cotizar' object.pk %}">➕ Nueva cotización</a>{% endif %}
+      </h2>
+      {% if object.es_garantia %}
+        <p class="tarjeta-cuerpo text-sm text-slate-500">Reparación en garantía: no requiere cotización ni aprobación del cliente.</p>
+      {% else %}
+      <div class="overflow-x-auto"><table class="tabla">
+        <thead><tr><th>Cotización</th><th class="text-right">Total</th><th>Válida hasta</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+          {% for c in cotizaciones %}
+          <tr>
+            <td>{{ c.numero_texto }}<p class="text-xs text-slate-500">{{ c.detalle|truncatechars:60 }}</p></td>
+            <td class="text-right">{{ c.total }}</td>
+            <td>{{ c.valida_hasta|date:"d/m/Y" }}{% if c.vencida %} <span class="badge {{ 'danger'|badge }}">vencida</span>{% endif %}</td>
+            <td><span class="badge {{ c.estado_clase|badge }}">{{ c.get_estado_display }}</span>
+              {% if c.respondida_por %}<p class="text-xs text-slate-500">{{ c.respondida_por }} · {{ c.respondida_en|date:"d/m/Y H:i" }}</p>{% endif %}</td>
+            <td class="text-right"><a class="btn btn-gris !py-1" href="{% url 'ordenes:cotizacion_pdf' object.pk c.pk %}" target="_blank" rel="noopener">📄 PDF</a> {% if gestiona and c.estado == 'PENDIENTE' %}<a class="btn btn-contorno !py-1" href="{% url 'ordenes:cotizacion_responder' object.pk c.pk %}">Registrar respuesta</a>{% endif %}</td>
+          </tr>
+          {% empty %}<tr><td colspan="5" class="text-slate-500">Sin cotizaciones. Antes de reparar, el cliente debe aprobar una.</td></tr>{% endfor %}
+        </tbody>
+      </table></div>
+      {% endif %}
+    </section>
+
+    {# repuestos #}
+    <section class="tarjeta">
+      <h2 class="tarjeta-titulo">
+        <span>Repuestos consumidos</span>
+        {% if opera and object.admite_costos %}<a class="btn btn-claro !py-1" href="{% url 'ordenes:consumir' object.pk %}">➕ Consumir repuesto</a>{% endif %}
+      </h2>
+      <div class="overflow-x-auto"><table class="tabla">
+        <thead><tr><th>Repuesto</th><th class="text-right">Cantidad</th><th class="text-right">Precio</th><th class="text-right">Subtotal</th><th></th></tr></thead>
+        <tbody>
+          {% for c in consumos %}
+          <tr {% if c.devuelto %}class="text-slate-400 line-through"{% endif %}>
+            <td><a class="enlace" href="{{ c.repuesto.get_absolute_url }}">{{ c.repuesto.codigo }}</a> · {{ c.repuesto.nombre }}</td>
+            <td class="text-right">{{ c.cantidad }}</td><td class="text-right">{{ c.precio_unitario }}</td><td class="text-right">{{ c.subtotal }}</td>
+            <td class="text-right no-underline">
+              {% if c.devuelto %}<span class="badge {{ 'secondary'|badge }}">devuelto</span>
+              {% elif opera and object.admite_costos %}
+              <form method="post" action="{% url 'ordenes:devolver' object.pk c.pk %}" class="m-0">{% csrf_token %}<button class="btn btn-gris !py-1">Devolver</button></form>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}<tr><td colspan="5" class="text-slate-500">Sin repuestos. Cada consumo descuenta el inventario (kardex) y queda ligado a esta orden y al equipo.</td></tr>{% endfor %}
+        </tbody>
+      </table></div>
+    </section>
+
+    {# mano de obra #}
+    <section class="tarjeta">
+      <h2 class="tarjeta-titulo">
+        <span>Mano de obra</span>
+        {% if opera and object.admite_costos %}<a class="btn btn-claro !py-1" href="{% url 'ordenes:horas' object.pk %}">➕ Registrar horas</a>{% endif %}
+      </h2>
+      <div class="overflow-x-auto"><table class="tabla">
+        <thead><tr><th>Trabajo</th><th>Técnico</th><th class="text-right">Horas</th><th class="text-right">Tarifa/h</th><th class="text-right">Subtotal</th><th></th></tr></thead>
+        <tbody>
+          {% for m in horas %}
+          <tr>
+            <td>{{ m.descripcion }}</td><td>{{ m.tecnico.nombre_completo }}</td>
+            <td class="text-right">{{ m.horas }}</td>
+            <td class="text-right">{{ m.tarifa_hora }}<p class="text-xs text-slate-500">{{ m.tarifa_nombre }}</p></td>
+            <td class="text-right">{{ m.subtotal }}</td>
+            <td class="text-right">{% if opera and object.admite_costos %}<form method="post" action="{% url 'ordenes:horas_eliminar' object.pk m.pk %}" class="m-0">{% csrf_token %}<button class="btn btn-peligro !py-1">Quitar</button></form>{% endif %}</td>
+          </tr>
+          {% empty %}<tr><td colspan="6" class="text-slate-500">Sin horas registradas.</td></tr>{% endfor %}
+        </tbody>
+      </table></div>
+    </section>
+
+    {# otros cargos #}
+    <section class="tarjeta">
+      <h2 class="tarjeta-titulo">
+        <span>Otros cargos</span>
+        {% if opera and object.admite_costos %}<a class="btn btn-claro !py-1" href="{% url 'ordenes:cargo' object.pk %}">➕ Agregar cargo</a>{% endif %}
+      </h2>
+      <div class="overflow-x-auto"><table class="tabla">
+        <tbody>
+          {% for o in cargos %}
+          <tr>
+            <td>{{ o.descripcion }}</td><td class="text-right">{{ o.monto }}</td>
+            <td class="text-right">{% if opera and object.admite_costos %}<form method="post" action="{% url 'ordenes:cargo_eliminar' object.pk o.pk %}" class="m-0">{% csrf_token %}<button class="btn btn-peligro !py-1">Quitar</button></form>{% endif %}</td>
+          </tr>
+          {% empty %}<tr><td class="text-slate-500">Sin otros cargos (transporte, insumos menores, servicios de terceros).</td></tr>{% endfor %}
+        </tbody>
+      </table></div>
+    </section>
+
+    {# cierre técnico #}
+    <section class="tarjeta">
+      <h2 class="tarjeta-titulo">
+        <span>Cierre técnico</span>
+        {% if opera and object.estado == 'EN_PRUEBA' %}<a class="btn btn-claro !py-1" href="{% url 'ordenes:cierre' object.pk %}">✏️ {% if cierre %}Corregir cierre{% else %}Registrar cierre{% endif %}</a>{% endif %}
+      </h2>
+      {% if cierre %}
+      <dl class="datos tarjeta-cuerpo">
+        <dt>Trabajo realizado</dt><dd>{{ cierre.trabajo_realizado|linebreaksbr }}</dd>
+        <dt>Resultado de las pruebas</dt><dd>{{ cierre.resultado_pruebas|linebreaksbr }}
+          <span class="badge {% if cierre.pruebas_ok %}{{ 'success'|badge }}{% else %}{{ 'danger'|badge }}{% endif %}">{% if cierre.pruebas_ok %}Prueba satisfactoria{% else %}Prueba no satisfactoria{% endif %}</span></dd>
+        {% if cierre.recomendaciones %}<dt>Recomendaciones al cliente</dt><dd>{{ cierre.recomendaciones|linebreaksbr }}</dd>{% endif %}
+        <dt>Registrado por</dt><dd>{{ cierre.cerrado_por|default:"—" }} · {{ cierre.fecha|date:"d/m/Y H:i" }}</dd>
+      </dl>
+      {% else %}
+      <p class="tarjeta-cuerpo text-sm text-slate-500">Aún sin cierre técnico. Se registra en «En prueba» y es requisito para finalizar la orden.</p>
+      {% endif %}
+    </section>
+
+    {# evidencias #}
+    <section class="tarjeta">
+      <h2 class="tarjeta-titulo">
+        <span>Evidencias (fotos y PDF)</span>
+        {% if puede_evidenciar and object.admite_evidencias %}<a class="btn btn-claro !py-1" href="{% url 'ordenes:evidencia_nueva' object.pk %}">➕ Agregar evidencia</a>{% endif %}
+      </h2>
+      {% if evidencias %}
+      <ul class="grid grid-cols-1 gap-3 tarjeta-cuerpo sm:grid-cols-2 lg:grid-cols-3">
+        {% for e in evidencias %}
+        <li class="rounded-lg border border-slate-200 p-2 text-sm">
+          <a href="{% url 'ordenes:evidencia_archivo' object.pk e.pk %}" target="_blank" rel="noopener">
+            {% if e.es_imagen %}<img src="{% url 'ordenes:evidencia_archivo' object.pk e.pk %}" alt="{{ e.descripcion|default:e.nombre_original }}" loading="lazy" class="mb-2 h-32 w-full rounded object-cover">
+            {% else %}<div class="mb-2 flex h-32 items-center justify-center rounded bg-slate-100 text-3xl">📄</div>{% endif %}
+          </a>
+          <span class="badge {{ e.tipo_clase|badge }}">{{ e.get_tipo_display }}</span>
+          <p class="mt-1 break-words text-xs text-slate-700">{{ e.descripcion|default:e.nombre_original }}</p>
+          <p class="text-xs text-slate-500">{{ e.subido_por|default:"—" }} · {{ e.fecha|date:"d/m/Y H:i" }}</p>
+          {% if puede_evidenciar and object.admite_evidencias %}
+          <form method="post" action="{% url 'ordenes:evidencia_eliminar' object.pk e.pk %}" class="m-0 mt-1">{% csrf_token %}<button class="btn btn-peligro !py-0.5 !text-xs">Quitar</button></form>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="tarjeta-cuerpo text-sm text-slate-500">Sin evidencias. Sube cómo llegó el equipo, el trabajo y cómo quedó.</p>
+      {% endif %}
+    </section>
+
+    {# entrega #}
+    {% if acta or object.estado == 'FINALIZADA' or object.estado == 'ENTREGADA' %}
+    <section class="tarjeta">
+      <h2 class="tarjeta-titulo">Entrega al cliente</h2>
+      {% if acta %}
+      <dl class="datos tarjeta-cuerpo">
+        <dt>Recibió</dt><dd>{{ acta.recibido_por }} · documento {{ acta.documento_recibe }}</dd>
+        <dt>Conformidad</dt><dd><span class="badge {% if acta.conforme %}{{ 'success'|badge }}{% else %}{{ 'warning'|badge }}{% endif %}">{% if acta.conforme %}Cliente conforme{% else %}Con reparos{% endif %}</span></dd>
+        {% if acta.observaciones %}<dt>Observaciones</dt><dd>{{ acta.observaciones|linebreaksbr }}</dd>{% endif %}
+        <dt>Total cobrado</dt><dd>{{ acta.total_cobrado }}</dd>
+        <dt>Entregó</dt><dd>{{ acta.entregada_por|default:"—" }} · {{ acta.fecha|date:"d/m/Y H:i" }}</dd>
+      </dl>
+      {% else %}
+      <p class="tarjeta-cuerpo text-sm text-slate-500">Orden finalizada. Falta registrar la entrega del equipo con el botón «Entregar al cliente».</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {# historial #}
+    <section class="tarjeta">
+      <h2 class="tarjeta-titulo">Historial de estados</h2>
+      <ul class="divide-y divide-slate-100">
+        {% for c in cambios %}
+        <li class="px-4 py-3 text-sm">
+          <span class="badge {{ 'secondary'|badge }}">{{ c.get_estado_anterior_display }}</span> → <span class="badge {{ 'info'|badge }}">{{ c.get_estado_nuevo_display }}</span>
+          <span class="text-xs text-slate-500">· {{ c.fecha|date:"d/m/Y H:i" }} · {{ c.usuario|default:"—" }}</span>
+          {% if c.nota %}<p class="mt-1 text-xs text-slate-600">{{ c.nota }}</p>{% endif %}
+        </li>
+        {% empty %}<li class="px-4 py-3 text-sm text-slate-500">Aún no hay cambios de estado.</li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+</div>
+{% endblock %}
